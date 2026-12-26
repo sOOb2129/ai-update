@@ -1,0 +1,78 @@
+name: PDF to Telegram
+
+# با هر شمارهٔ تازه خودکار اجرا می‌شود. از تب Actions هم می‌شود دستی اجرا کرد.
+on:
+  push:
+    branches: [main]
+    paths: ["issues/*.json", "tax/items/*.json"]
+  workflow_dispatch:
+    inputs:
+      what:
+        description: کدام بخش فرستاده شود؟
+        type: choice
+        options: [both, ai, tax]
+        default: both
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+      - run: pip install -r scripts/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+
+      - name: Make PDF
+        env:
+          WHAT: ${{ inputs.what }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            if [ "$WHAT" != tax ]; then python scripts/make_pdf.py ai; fi
+            if [ "$WHAT" != ai ]; then python scripts/make_pdf.py tax; fi
+            exit 0
+          fi
+          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=HEAD~1
+          # فقط فایل‌های تازه؛ اصلاح نکته‌های قبلی دوباره فرستاده نمی‌شود.
+          git diff --name-only --diff-filter=A "$BEFORE" HEAD -- 'issues/*.json' 'tax/items/*.json' > new.txt
+          while read -r file; do
+            id=$(basename "$file" .json)
+            case "$file" in
+              issues/*) python scripts/make_pdf.py ai "$id" ;;
+              tax/*) python scripts/make_pdf.py tax "$id" ;;
+            esac
+          done < new.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pdf
+          path: pdf/*.pdf
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Send to Telegram
+        run: |
+          if ! ls pdf/*.pdf > /dev/null 2>&1; then
+            echo "شمارهٔ تازه‌ای نبود."
+          elif [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::warning::PDF ساخته شد، ولی TELEGRAM_BOT_TOKEN یا TELEGRAM_CHAT_ID هنوز تنظیم نشده است."
+          else
+            python scripts/send_telegram.py
+          fi
