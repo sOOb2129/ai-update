@@ -22,13 +22,25 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 SITE = "https://soob2129.github.io/ai-update/"
 CSS = """
+@page{size:A4;margin:11mm}
+html{zoom:ZOOM}
 nav,#step,.mark,.pn,#prog,#mapbox,.opts,.why{display:none!important}
-body{overflow:visible}
-main>*,.issue section{padding-block:18px!important}
+body{overflow:visible;width:100%}
+/* همهٔ بخش‌ها از دو طرف یک لبه دارند تا صفحه متقارن باشد. */
+header,main>*,.issue section,footer{padding:16px 22px!important}
+header>*,main>*>*,section>*,footer>*{max-width:none!important}
+p{max-width:none!important;orphans:3;widows:3}
+header{margin-bottom:10px}
+main>.issue{padding:0!important}
+.pics img{height:64px;width:auto;max-width:100%;margin-inline:auto}
+.pics a{padding-bottom:0!important}
 .issue section+section{break-before:page}
-h1,h2,h3,b{break-after:avoid}
-.quiz,.sum,.pt,.res,.row,.trust li,li{break-inside:avoid}
-p{orphans:3;widows:3}
+.issue ol li{padding-bottom:13px}
+.res{margin-top:18px!important}.src{margin-top:12px!important}
+.sec{padding-top:16px!important}
+#item ol,.list{list-style-type:persian}
+h1,h2,h3{break-after:avoid}
+.quiz,.sum,.pt,.res,.row,.law,li{break-inside:avoid}
 """
 
 
@@ -118,11 +130,11 @@ def main():
             }""",
             answers,
         )
-        page.add_style_tag(content=CSS)
+        page.add_style_tag(content=CSS.replace("ZOOM", "0.74" if args.kind == "ai" else "0.82"))
         page.evaluate("document.fonts.ready.then(() => true)")
         pdf = out / f"{name}.pdf"
-        margin = {"top": "10mm", "bottom": "10mm", "left": "8mm", "right": "8mm"}
-        page.pdf(path=str(pdf), format="A4", print_background=True, margin=margin, scale=0.78 if args.kind == "ai" else 0.9)
+        # از scale استفاده نشود: در صفحهٔ راست‌به‌چپ محتوا را جابه‌جا می‌کند و می‌بُرد.
+        page.pdf(path=str(pdf), prefer_css_page_size=True, print_background=True)
         browser.close()
 
     pdf.with_suffix(".txt").write_text("\n".join(lines), encoding="utf-8")
