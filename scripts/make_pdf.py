@@ -40,7 +40,8 @@ main>.issue{padding:0!important}
 .sec{padding-top:16px!important}
 #item ol,.list{list-style-type:persian}
 h1,h2,h3{break-after:avoid}
-.quiz,.sum,.pt,.res,.row,.law,li{break-inside:avoid}
+.quiz,.sum,.pt,.res,.row,.law,li,.flow,.scr,.two,.news,.ask,table{break-inside:avoid}
+.mt>h3{margin-top:20px!important}.flow{grid-template-columns:repeat(5,1fr)!important}
 """
 
 
@@ -76,7 +77,11 @@ def plan(kind, wanted, base):
     if kind == "ai":
         issue = pick(fetch(base + "issues.json"), wanted, "id")
         lines = [f"AI Update، {issue['date']}", ""]
-        lines += [f"• {c['name']}: {c['short']}" for c in issue["cards"]]
+        if issue.get("type") == "method":
+            card = issue["cards"][0]
+            lines += [card["title"], "", card["short"]]
+        else:
+            lines += [f"• {c['name']}: {c['short']}" for c in issue["cards"]]
         lines += ["", f"{SITE}#d-{issue['id']}"]
         return f"{base}#d-{issue['id']}", ".issue section", f"ai-update-{issue['id']}", lines, []
     tip = pick(fetch(base + "tax/index.json"), wanted, "day")
