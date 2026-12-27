@@ -78,7 +78,7 @@ const keep=E('div',{className:'w'},E('small',{textContent:'یادت بماند'}
 const head=[E('p',{className:'meta',textContent:x.date+(x.type==='week'?'، مرور هفته':'، '+x.trunk+'، '+x.branch+'، '+x.id)}),html('h2','t',x.title),html('p','story',x.story)];
 if(x.type==='week')$('item').replaceChildren(...head,E('div',{className:'sum'},keep),E('div',{className:'sec'},E('h2',{textContent:'نکته‌های این هفته'}),...x.tips.map(c=>row(idx.find(i=>i.id===c)))),...x.quiz.map(q=>ask(q.q,q.o,q.a,q.why,ok=>{if(!ok)grade(q.tip,false)})),pn);
 else $('item').replaceChildren(...head,E('div',{className:'sum'},E('div',{},E('small',{textContent:'حکم'}),E('strong',{textContent:x.rule})),E('div',{},E('small',{textContent:'مهلت'}),E('strong',{textContent:x.deadline})),keep),
-E('h2',{textContent:'این مستندات چقدر دیده شده‌اند؟'}),E('ul',{className:'trust'},...x.trust.map(t=>E('li',{},E('span',{textContent:t.doc}),E('span',{textContent:t.level,className:t.level.startsWith('فقط')?'x':''})))),x.revised?E('p',{className:'gap',textContent:'بازبینی: '+x.revised}):null,
+E('h2',{textContent:'این مستندات چقدر دیده شده‌اند؟'}),E('ul',{className:'trust'},...x.trust.map(t=>E('li',{},E('span',{textContent:t.doc}),E('span',{textContent:t.level,className:t.level.startsWith('فقط')?'x':''})))),x.revised?E('p',{className:'gap',textContent:'بازبینی: '+x.revised}):'',
 tf({...x}),...x.sections.map(s=>box(s.h,s.html)),pn);
 if(!map)scrollTo(0,0)};
 const row=x=>{const l=x.leaf;return E(l&&!x.done?'div':'a',{className:'row',...(l&&!x.done?{}:{href:'#'+(x.id||x.code)})},E('b',{textContent:x.type==='week'?'هفته':x.id||x.code}),E('span',{textContent:l?l+(x.basis?' ('+x.basis+')':''):x.type==='week'?x.title:x.rule}),E('small',{textContent:l?(x.done?'آموزش داده شد':'در نوبت، اولویت '+fa(x.p)):x.date}))};
