@@ -40,7 +40,7 @@ main>.issue{padding:0!important}
 .sec{padding-top:16px!important}
 #item ol,.list{list-style-type:persian}
 h1,h2,h3{break-after:avoid}
-.quiz,.sum,.pt,.res,.row,.law,li,.flow,.scr,.two,.news,.ask,table{break-inside:avoid}
+.id,.quiz,.sum,.pt,.res,.row,.law,li,.flow,.scr,.two,.news,.ask,table{break-inside:avoid}
 .mt>h3{margin-top:20px!important}.flow{grid-template-columns:repeat(5,1fr)!important}
 """
 
