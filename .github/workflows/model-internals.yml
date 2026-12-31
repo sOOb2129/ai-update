@@ -1,0 +1,72 @@
+name: Model Internals to Telegram
+
+# با هر درس تازه در model-internals/days خودکار اجرا می‌شود. از تب Actions هم می‌شود یک روز را دستی فرستاد.
+on:
+  push:
+    branches: [main]
+    paths: ["model-internals/days/*.json"]
+  workflow_dispatch:
+    inputs:
+      day:
+        description: شمارهٔ روز (مثلاً 1)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-model-internals
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+      - run: pip install -r scripts/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+
+      - name: Make PDF
+        env:
+          DAY: ${{ inputs.day }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            python model-internals/make_mi.py "$DAY" --out pdf
+            exit 0
+          fi
+          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=HEAD~1
+          # فقط درس‌های تازه؛ اصلاح درس‌های قبلی دوباره فرستاده نمی‌شود.
+          git diff --name-only --diff-filter=A "$BEFORE" HEAD -- 'model-internals/days/*.json' | sort > new.txt
+          while read -r file; do
+            n=$(basename "$file" .json)
+            python model-internals/make_mi.py "$((10#$n))" --out pdf
+          done < new.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: model-internals-pdf
+          path: pdf/*.pdf
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Send to Telegram
+        run: |
+          if ! ls pdf/*.pdf > /dev/null 2>&1; then
+            echo "درس تازه‌ای نبود."
+          elif [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::warning::PDF ساخته شد، ولی TELEGRAM_BOT_TOKEN یا TELEGRAM_CHAT_ID تنظیم نشده است."
+          else
+            python scripts/send_telegram.py $(ls pdf/*Lesson.pdf pdf/*Vocab.pdf | sort)
+          fi
