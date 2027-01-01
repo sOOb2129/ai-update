@@ -24,6 +24,8 @@ CSS = f"""
 *{{box-sizing:border-box}}
 body{{font-family:V,sans-serif;direction:rtl;color:#1d2430;font-size:11.4pt;line-height:2.0;margin:0}}
 code,.ltr{{font-family:'DejaVu Sans Mono',monospace;direction:ltr;unicode-bidi:isolate;font-size:9.5pt;background:#eef1f6;padding:1px 5px;border-radius:4px}}
+pre{{direction:ltr;text-align:left;unicode-bidi:isolate;background:#eef1f6;border-radius:8px;padding:8px 12px;margin:0 0 10px;white-space:pre-wrap;word-break:break-all;line-height:1.6;break-inside:avoid}}
+pre code{{background:none;padding:0;font-size:8.8pt}}
 .hero{{background:#16324f;color:#fff;border-radius:14px;padding:18px 22px 16px;margin-bottom:16px}}
 .hero .k{{font-size:9.5pt;opacity:.8}}
 .hero h1{{font-size:19pt;margin:4px 0 2px;line-height:1.5}}
